@@ -1,0 +1,776 @@
+<?php
+session_start();
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+    header("Location: index.html");
+    exit;
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Responsive Layout</title>
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<!-- Application Wrapper -->
+<div class="app-wrapper">
+
+    <!-- Header Section -->
+    <header class="app-header">
+        <h1>Admin Dashboard</h1>
+        <p>San Francisco High School Administration Portal</p>
+    </header>
+
+    <!-- Main Container: Two-column on desktop, single column on mobile -->
+    <div class="app-container">
+
+        <!-- ===== LEFT SIDEBAR (Admin Info) ===== -->
+        <aside class="sidebar">
+
+            <!-- Admin Info Card -->
+            <article class="card admin-card">
+                <h2>Administrator</h2>
+                <div class="avatar"><?php echo strtoupper(substr($_SESSION['user'], 0, 1)); ?></div>
+                <div class="admin-info">
+                    <p>
+                        <strong>Name</strong>
+                        <?php echo htmlspecialchars($_SESSION['user']); ?>
+                    </p>
+                    <p>
+                        <strong>Role</strong>
+                        <span class="badge">Admin</span>
+                    </p>
+                    <p>
+                        <strong>Access Level</strong>
+                        Full Control
+                    </p>
+                </div>
+            </article>
+
+            <!-- Admin Stats Card -->
+            <article class="card">
+                <h2>System Stats</h2>
+                <p><strong>Total Requests:</strong> 15</p>
+                <p><strong>Pending:</strong> 3</p>
+                <p><strong>Approved:</strong> 10</p>
+                <p><strong>Rejected:</strong> 2</p>
+                <p><strong>Total Files:</strong> 47</p>
+            </article>
+
+            <!-- Admin Actions Card -->
+            <article class="card">
+                <h2>Admin Actions</h2>
+                <button>View Logs</button>
+                <button class="btn-secondary">Backup Data</button>
+                <button class="btn-secondary">System Settings</button>
+                <button class="btn-reject" onclick="location.href='index2.html'">Logout</button>
+            </article>
+
+        </aside>
+
+        <!-- ===== RIGHT MAIN CONTENT (Admin Functions) ===== -->
+        <main class="main-content">
+
+            <!-- Pending Requests Card -->
+            <article class="card">
+                <h2>Pending Permit Requests</h2>
+                <div id="loading-requests" style="text-align: center; padding: 20px;">Loading pending requests...</div>
+                <div class="table-wrap" id="pending-table-container" style="display: none;">
+                    <table id="pending-requests-table">
+                        <thead>
+                            <tr>
+                                <th>Request ID</th>
+                                <th>Student Name</th>
+                                <th>Email</th>
+                                <th>Grade</th>
+                                <th>Permit Type</th>
+                                <th>Date</th>
+                                <th>Reason</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pending-tbody">
+                        </tbody>
+                    </table>
+                </div>
+                <div id="no-pending" style="text-align: center; padding: 20px; color: #666; display: none;">
+                    No pending requests at this time.
+                </div>
+            </article>
+
+            <!-- Request History Card -->
+            <article class="card">
+                <h2>Request History (All Requests)</h2>
+                <div id="loading-history" style="text-align: center; padding: 20px;">Loading request history...</div>
+                <div class="table-wrap" id="history-table-container" style="display: none;">
+                    <table id="history-table">
+                        <thead>
+                            <tr>
+                                <th>Request ID</th>
+                                <th>Student Name</th>
+                                <th>Permit Type</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Admin Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-tbody">
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+
+            <!-- ===== FILE UPLOAD (Admin) ===== -->
+            <article class="card" id="file-upload-card">
+                <h2>Upload Student File</h2>
+                <div class="file-form">
+                    <div class="form-row">
+                        <label>Last Name *</label>
+                        <input type="text" id="fm-lastname" placeholder="Enter last name">
+                    </div>
+                    <div class="form-row">
+                        <label>LRN (numbers only) *</label>
+                        <input type="text" id="fm-lrn" placeholder="Numbers only">
+                    </div>
+                    <div class="form-row">
+                        <label>Document Type *</label>
+                        <input type="text" id="fm-doc-type" placeholder="e.g., goodmoral or select from list">
+                    </div>
+                    <div class="form-row">
+                        <label>Year (YYYY) *</label>
+                        <input type="text" id="fm-year" placeholder="2025">
+                    </div>
+                    <div class="form-row">
+                        <label>File (PDF / PNG / JPG / JPEG) *</label>
+                        <input type="file" id="fm-file" accept=".pdf,.png,.jpg,.jpeg">
+                    </div>
+
+                    <div style="margin-top: 10px;">
+                        <div id="fm-filename-preview" style="font-size:13px;color:#555;margin-bottom:8px;">Filename preview: <em>-</em></div>
+                        <button id="fm-upload-btn" class="btn-upload" disabled>Upload File</button>
+                        <div id="fm-message" style="margin-top:10px;font-size:13px;color:#222"></div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- ===== FILE SEARCH (Admin) ===== -->
+            <article class="card" id="file-search-card">
+                <h2>Search Student Files</h2>
+                <div class="file-search">
+                    <div class="form-row">
+                        <label>Last Name</label>
+                        <input type="text" id="search-lastname" placeholder="Search by last name">
+                    </div>
+                    <div class="form-row">
+                        <label>LRN</label>
+                        <input type="text" id="search-lrn">
+                    </div>
+                    <div class="form-row">
+                        <label>Document Type</label>
+                        <input type="text" id="search-doc-type">
+                    </div>
+                    <div class="form-row">
+                        <label>Year</label>
+                        <input type="text" id="search-year" placeholder="YYYY">
+                    </div>
+                    <div class="form-row">
+                        <label>File Type</label>
+                        <input type="text" id="search-file-type" placeholder="pdf, jpg, png">
+                    </div>
+                    <div style="margin-top: 8px;">
+                        <button id="search-btn" class="btn-secondary">Search</button>
+                        <button id="search-clear" class="btn-secondary">Clear</button>
+                    </div>
+
+                    <div class="table-wrap" style="margin-top:12px;">
+                        <table id="fm-results-table">
+                            <thead>
+                                <tr>
+                                    <th>Last Name</th>
+                                    <th>LRN</th>
+                                    <th>Type</th>
+                                    <th>Year</th>
+                                    <th>File Type</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                                <tbody id="fm-results-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+        </main>
+
+    </div>
+
+</div>
+
+<!-- JavaScript for admin functions -->
+<script>
+    // Configuration - Replace with your Google Apps Script deployment URL
+    const GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxav2a7jz-Eul6ieMV90IigreC8iK_7sr05it4mMABXGU3rGuejftihsM1ixgH7wTLI/exec';
+    
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadPendingRequests();
+        loadRequestHistory();
+        // Refresh pending requests every 30 seconds
+        setInterval(loadPendingRequests, 30000);
+    });
+    
+    // Load pending requests
+    function loadPendingRequests() {
+        const requestData = {
+            action: 'getPendingRequests'
+        };
+        
+        fetch(GOOGLE_APPS_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify(requestData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success && data.requests) {
+                displayPendingRequests(data.requests);
+            }
+        })
+        .catch(error => {
+            console.error('Error loading pending requests:', error);
+        });
+    }
+    
+    // Display pending requests
+    function displayPendingRequests(requests) {
+        const loadingDiv = document.getElementById('loading-requests');
+        const tableContainer = document.getElementById('pending-table-container');
+        const noPendingDiv = document.getElementById('no-pending');
+        const tbody = document.getElementById('pending-tbody');
+        
+        loadingDiv.style.display = 'none';
+        
+        if (!requests || requests.length === 0) {
+            noPendingDiv.style.display = 'block';
+            tableContainer.style.display = 'none';
+            return;
+        }
+        
+        tbody.innerHTML = '';
+        
+        requests.forEach(request => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${request.requestID}</td>
+                <td>${request.fullName}</td>
+                <td>${request.email}</td>
+                <td>${request.gradeSection}</td>
+                <td>${request.permitType}</td>
+                <td>${formatDate(request.date)}</td>
+                <td>${truncateText(request.reason, 30)}</td>
+                <td>
+                    <button class="btn-approve" data-request-id="${request.requestID}" data-email="${request.email}" data-name="${request.fullName}" data-permit="${request.permitType}" data-grade="${request.gradeSection}" data-reason="${request.reason.replace(/"/g, '&quot;')}" data-date="${request.date}" style="width: auto; padding: 6px 10px; font-size: 11px; margin-right: 5px;">Approve</button>
+                    <button class="btn-reject" data-request-id="${request.requestID}" data-email="${request.email}" data-name="${request.fullName}" data-permit="${request.permitType}" style="width: auto; padding: 6px 10px; font-size: 11px;">Reject</button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+        
+        tableContainer.style.display = 'block';
+        
+        // Attach event listeners to buttons
+        document.querySelectorAll('.btn-approve').forEach(btn => {
+            btn.addEventListener('click', approveRequest);
+        });
+        
+        document.querySelectorAll('.btn-reject').forEach(btn => {
+            btn.addEventListener('click', rejectRequest);
+        });
+    }
+    
+    // Approve request with document generation option
+    function approveRequest(e) {
+        e.preventDefault();
+        const btn = e.target;
+        const requestID = btn.dataset.requestId;
+        const email = btn.dataset.email;
+        const fullName = btn.dataset.name;
+        const permitType = btn.dataset.permit;
+        const gradeSection = btn.dataset.grade;
+        const reason = btn.dataset.reason;
+        const date = btn.dataset.date;
+        
+        // Show approval dialog with document generation option
+        showApprovalDialog({
+            requestID: requestID,
+            email: email,
+            fullName: fullName,
+            permitType: permitType,
+            gradeSection: gradeSection,
+            reason: reason,
+            date: date,
+            btn: btn
+        });
+    }
+    
+    // Show approval dialog with document generation option
+    function showApprovalDialog(requestData) {
+        const dialogHTML = `
+            <div id="approval-dialog" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000;">
+                <div style="background: white; padding: 30px; border-radius: 8px; max-width: 400px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                    <h2 style="margin-top: 0; color: #333;">Approve Request</h2>
+                    
+                    <div style="margin: 20px 0;">
+                        <label style="display: block; margin-bottom: 8px; font-weight: bold;">Admin Remarks:</label>
+                        <textarea id="admin-remarks" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: Arial, sans-serif;" rows="3" placeholder="Enter your remarks...">Request approved</textarea>
+                    </div>
+                    
+                    <div style="margin: 20px 0; padding: 15px; background: #f5f5f5; border-radius: 4px;">
+                        <label style="display: flex; align-items: center; cursor: pointer;">
+                            <input type="checkbox" id="generate-document" checked style="margin-right: 10px; width: 18px; height: 18px; cursor: pointer;">
+                            <span style="font-weight: 500;">Generate & Send Permit Certificate</span>
+                        </label>
+                        <small style="display: block; margin-top: 8px; color: #666;">✓ Creates official approval certificate as PDF<br/>✓ Automatically sends to student email</small>
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; margin-top: 25px;">
+                        <button id="confirm-approve" style="flex: 1; padding: 10px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">Approve</button>
+                        <button id="cancel-approve" style="flex: 1; padding: 10px; background: #ccc; color: #333; border: none; border-radius: 4px; cursor: pointer;">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Add dialog to page
+        document.body.insertAdjacentHTML('beforeend', dialogHTML);
+        
+        // Setup event listeners
+        const confirmBtn = document.getElementById('confirm-approve');
+        const cancelBtn = document.getElementById('cancel-approve');
+        const dialog = document.getElementById('approval-dialog');
+        
+        confirmBtn.addEventListener('click', function() {
+            const remarks = document.getElementById('admin-remarks').value;
+            const generateDoc = document.getElementById('generate-document').checked;
+            
+            performApproval(requestData, remarks, generateDoc);
+            dialog.remove();
+        });
+        
+        cancelBtn.addEventListener('click', function() {
+            dialog.remove();
+        });
+        
+        // Close on background click
+        dialog.addEventListener('click', function(e) {
+            if (e.target === dialog) {
+                dialog.remove();
+            }
+        });
+    }
+    
+    // Perform the actual approval request
+    function performApproval(requestData, remarks, generateDocument) {
+        const btn = requestData.btn;
+        
+        const approvalData = {
+            action: 'approveRequest',
+            requestID: requestData.requestID,
+            email: requestData.email,
+            fullName: requestData.fullName,
+            permitType: requestData.permitType,
+            gradeSection: requestData.gradeSection,
+            reason: requestData.reason,
+            date: requestData.date,
+            adminRemarks: remarks,
+            generateDocument: generateDocument
+        };
+        
+        btn.disabled = true;
+        btn.textContent = 'Processing...';
+        
+        fetch(GOOGLE_APPS_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify(approvalData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const message = generateDocument 
+                    ? `Request approved! Permit certificate sent to ${requestData.fullName}`
+                    : `Request approved! Email notification sent to ${requestData.fullName}`;
+                alert(message);
+                loadPendingRequests();
+                loadRequestHistory();
+            } else {
+                alert('Error approving request: ' + data.message);
+                btn.disabled = false;
+                btn.textContent = 'Approve';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error approving request');
+            btn.disabled = false;
+            btn.textContent = 'Approve';
+        });
+    }
+    
+    // Reject request
+    function rejectRequest(e) {
+        e.preventDefault();
+        const btn = e.target;
+        const requestID = btn.dataset.requestId;
+        const email = btn.dataset.email;
+        const fullName = btn.dataset.name;
+        const permitType = btn.dataset.permit;
+        
+        const remarks = prompt('Enter reason for rejection:', 'Request rejected');
+        
+        if (remarks === null) return; // User cancelled
+        
+        const requestData = {
+            action: 'rejectRequest',
+            requestID: requestID,
+            email: email,
+            fullName: fullName,
+            permitType: permitType,
+            adminRemarks: remarks
+        };
+        
+        btn.disabled = true;
+        btn.textContent = 'Processing...';
+        
+        fetch(GOOGLE_APPS_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify(requestData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Request rejected. Email notification sent to ' + fullName);
+                loadPendingRequests();
+                loadRequestHistory();
+            } else {
+                alert('Error rejecting request: ' + data.message);
+                btn.disabled = false;
+                btn.textContent = 'Reject';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error rejecting request');
+            btn.disabled = false;
+            btn.textContent = 'Reject';
+        });
+    }
+    
+    // Load request history
+    function loadRequestHistory() {
+        const requestData = {
+            action: 'getPendingRequests'
+        };
+        
+        fetch(GOOGLE_APPS_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify(requestData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success && data.requests) {
+                displayRequestHistory(data.requests);
+            }
+        })
+        .catch(error => {
+            console.error('Error loading history:', error);
+        });
+    }
+    
+    // Display request history
+    function displayRequestHistory(requests) {
+        const loadingDiv = document.getElementById('loading-history');
+        const tableContainer = document.getElementById('history-table-container');
+        const tbody = document.getElementById('history-tbody');
+        
+        if (loadingDiv) loadingDiv.style.display = 'none';
+        
+        if (!requests || requests.length === 0) {
+            if (tableContainer) tableContainer.style.display = 'none';
+            return;
+        }
+        
+        tbody.innerHTML = '';
+        
+        requests.forEach(request => {
+            const row = document.createElement('tr');
+            const statusColor = getStatusColor(request.status);
+            
+            row.innerHTML = `
+                <td>${request.requestID}</td>
+                <td>${request.fullName}</td>
+                <td>${request.permitType}</td>
+                <td>${formatDate(request.date)}</td>
+                <td><span class="status ${statusColor.class}">${request.status}</span></td>
+                <td>${request.adminRemarks || '-'}</td>
+            `;
+            tbody.appendChild(row);
+        });
+        
+        if (tableContainer) tableContainer.style.display = 'block';
+    }
+    
+    // Get status color class
+    function getStatusColor(status) {
+        switch(status.toLowerCase()) {
+            case 'approved':
+                return { class: 'approved', color: '#28a745' };
+            case 'rejected':
+                return { class: 'rejected', color: '#dc3545' };
+            case 'pending':
+            default:
+                return { class: 'pending', color: '#ffc107' };
+        }
+    }
+    
+    // Format date
+    function formatDate(dateString) {
+        if (!dateString) return '-';
+        const date = new Date(dateString);
+        return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+    
+    // Truncate text
+    function truncateText(text, length) {
+        if (!text) return '-';
+        return text.length > length ? text.substring(0, length) + '...' : text;
+    }
+    
+    console.log('Admin Dashboard loaded successfully');
+
+    /* ===== FILE MANAGEMENT SCRIPT ===== */
+    (function(){
+        const isAppsScript = (typeof google !== 'undefined' && google.script && google.script.run);
+        const uploadBtn = document.getElementById('fm-upload-btn');
+        const fileInput = document.getElementById('fm-file');
+        const fmMessage = document.getElementById('fm-message');
+
+        function el(id){ return document.getElementById(id); }
+
+        function cleanPart(v){ return String(v||'').trim().toLowerCase().replace(/[^a-z0-9]/g,''); }
+
+        function updatePreview(){
+            const lname = el('fm-lastname').value;
+            const lrn = el('fm-lrn').value;
+            const doc = el('fm-doc-type').value;
+            const year = el('fm-year').value;
+            let ext = '';
+            if (fileInput.files && fileInput.files[0]){
+                const name = fileInput.files[0].name;
+                const m = name.match(/\.([a-zA-Z0-9]+)$/);
+                if (m) ext = '.' + m[1].toLowerCase();
+            }
+            const previewEl = document.querySelector('#fm-filename-preview em');
+            const preview = (lname && lrn && doc && year) ? `${cleanPart(lname)}.${cleanPart(lrn)}.${cleanPart(doc)}.${cleanPart(year)}${ext}` : '-';
+            if (previewEl) previewEl.textContent = preview;
+        }
+
+        function validateForm(){
+            const lname = el('fm-lastname').value.trim();
+            const lrn = el('fm-lrn').value.trim();
+            const doc = el('fm-doc-type').value.trim();
+            const year = el('fm-year').value.trim();
+            const file = fileInput.files && fileInput.files[0];
+
+            const valid = lname !== '' && /^\d+$/.test(lrn) && doc !== '' && /^\d{4}$/.test(year) && file;
+            uploadBtn.disabled = !valid;
+            return valid;
+        }
+
+        // Read file as dataURL then call backend
+        function performUpload(){
+            if (!validateForm()) return;
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            fmMessage.textContent = 'Preparing upload...';
+            uploadBtn.disabled = true;
+
+            reader.onload = function(e){
+                const dataUrl = e.target.result;
+                const metadata = {
+                    LastName: el('fm-lastname').value.trim(),
+                    LRN: el('fm-lrn').value.trim(),
+                    DocumentType: el('fm-doc-type').value.trim(),
+                    Year: el('fm-year').value.trim()
+                };
+
+                const payload = { metadata: metadata, base64: dataUrl, originalName: file.name };
+
+                if (isAppsScript) {
+                    google.script.run.withSuccessHandler(function(res){
+                        if (res && res.success) {
+                            fmMessage.style.color = 'green';
+                            fmMessage.textContent = 'Upload successful: ' + (res.filename || res.fileUrl);
+                            // reset
+                            el('fm-file').value = '';
+                            el('fm-lastname').value = '';
+                            el('fm-lrn').value = '';
+                            el('fm-doc-type').value = '';
+                            el('fm-year').value = '';
+                            updatePreview();
+                            uploadBtn.disabled = true;
+                        } else {
+                            fmMessage.style.color = 'red';
+                            fmMessage.textContent = 'Upload failed: ' + (res && res.message ? res.message : 'Unknown error');
+                        }
+                    }).withFailureHandler(function(err){
+                        fmMessage.style.color = 'red';
+                        fmMessage.textContent = 'Upload error: ' + err.message;
+                    }).uploadFile(payload);
+                } else {
+                    // Fallback to existing webapp endpoint
+                    fmMessage.textContent = 'Uploading via web app fallback...';
+                    fetch(GOOGLE_APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        body: JSON.stringify({ action: 'uploadFile', metadata: metadata, base64: dataUrl, originalName: file.name })
+                    }).then(r=>r.json()).then(res=>{
+                        if (res && res.success) {
+                            fmMessage.style.color = 'green';
+                            fmMessage.textContent = 'Upload successful (fallback)';
+                        } else {
+                            fmMessage.style.color = 'red';
+                            fmMessage.textContent = 'Upload failed (fallback): ' + (res.message || 'Unknown');
+                        }
+                    }).catch(err=>{
+                        fmMessage.style.color = 'red';
+                        fmMessage.textContent = 'Upload error (fallback): ' + err;
+                    }).finally(()=>{
+                        uploadBtn.disabled = true;
+                    });
+                }
+            };
+
+            reader.readAsDataURL(file);
+        }
+
+        // Search
+        function performSearch(){
+            const filters = {
+                LastName: el('search-lastname').value.trim(),
+                LRN: el('search-lrn').value.trim(),
+                DocumentType: el('search-doc-type').value.trim(),
+                Year: el('search-year').value.trim(),
+                FileType: el('search-file-type').value.trim()
+            };
+
+            const handleResults = function(res){
+                const tbody = el('fm-results-body');
+                tbody.innerHTML = '';
+                if (!res || !res.success) return;
+                (res.results || []).forEach(r=>{
+                    const tr = document.createElement('tr');
+                    const fileId = extractFileId(r.DriveLink);
+                    const viewUrl = fileId ? 'https://drive.google.com/file/d/' + fileId + '/preview' : r.DriveLink;
+                    const downloadUrl = fileId ? 'https://drive.google.com/uc?export=download&id=' + fileId : r.DriveLink;
+
+                    tr.innerHTML = `
+                        <td>${escapeHtml(r.LastName)}</td>
+                        <td>${escapeHtml(r.LRN)}</td>
+                        <td>${escapeHtml(r.DocumentType)}</td>
+                        <td>${escapeHtml(r.Year)}</td>
+                        <td>${escapeHtml(r.FileType)}</td>
+                        <td>
+                            <a href="${viewUrl}" target="_blank">View</a> | <a href="${downloadUrl}" target="_blank">Download</a>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            };
+
+            if (isAppsScript) {
+                google.script.run.withSuccessHandler(handleResults).withFailureHandler(function(err){ console.error(err); }).searchFiles({ filters: filters });
+            } else {
+                fetch(GOOGLE_APPS_SCRIPT_URL, { method:'POST', body: JSON.stringify({ action: 'searchFiles', filters: filters }) })
+                .then(r=>r.json()).then(handleResults).catch(err=>console.error(err));
+            }
+        }
+
+        function extractFileId(url){
+            if (!url) return null;
+            const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+            if (m) return m[1];
+            const m2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+            if (m2) return m2[1];
+            return null;
+        }
+
+        function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+        // Wire up events
+        document.addEventListener('DOMContentLoaded', function(){
+            // Inputs
+            ['fm-lastname','fm-lrn','fm-doc-type','fm-year'].forEach(id=>{
+                const i = el(id);
+                if (i){ i.addEventListener('input', function(){ updatePreview(); validateForm(); }); }
+            });
+
+            if (fileInput) fileInput.addEventListener('change', function(){ updatePreview(); validateForm(); });
+            if (uploadBtn) uploadBtn.addEventListener('click', function(e){ e.preventDefault(); performUpload(); });
+
+            const searchBtn = el('search-btn');
+            if (searchBtn) searchBtn.addEventListener('click', function(e){ e.preventDefault(); performSearch(); });
+
+            const clearBtn = el('search-clear');
+            if (clearBtn) clearBtn.addEventListener('click', function(){ ['search-lastname','search-lrn','search-doc-type','search-year','search-file-type'].forEach(id=>el(id).value=''); el('fm-results-body').innerHTML = ''; });
+
+            // Prefill document types and years from server (if available)
+            if (isAppsScript) {
+                google.script.run.withSuccessHandler(function(res){
+                    if (!res || !res.success) return;
+                    // optionally populate dropdowns or show suggestions - we keep it simple
+                    // console.log('Doc types:', res.documentTypes, 'Years:', res.years);
+                }).getDocumentTypesAndYears();
+            }
+
+        });
+
+    })();
+
+</script>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <div class="footer-container">
+            <div class="footer-section">
+                <h3>San Francisco High School</h3>
+                <p>Committed to educational excellence and innovation in student record management.</p>
+            </div>
+            <div class="footer-section">
+                <h3>Quick Links</h3>
+                <div class="footer-links">
+                    <a href="index2.html">Home</a>
+                    <a href="user.html">User Dashboard</a>
+                    <a href="admin.html">Admin Portal</a>
+                </div>
+            </div>
+            <div class="footer-section">
+                <h3>Feedback & Support</h3>
+                <div class="footer-links">
+                    <a href="feedback.html">Research Questions</a>
+                    <a href="mailto:support@sfhs.edu">Email Support</a>
+                </div>
+            </div>
+            <div class="footer-copyright">
+                <p>&copy; 2026 San Francisco High School. All rights reserved. | Digital Registrar Portal</p>
+                <p style="margin-top: 8px; font-size: 12px;">Privacy Policy | Terms of Service</p>
+            </div>
+        </div>
+    </footer>
+
+</div>
+
+</body>
+</html>

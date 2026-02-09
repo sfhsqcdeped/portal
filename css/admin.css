@@ -1,0 +1,119 @@
+/* ===== ADMIN DASHBOARD STYLES ===== */
+
+/* ===== ADMIN INFO CARD (Sidebar) ===== */
+.admin-card {
+    text-align: center;
+    background: linear-gradient(135deg, #248120 0%, #1a5f17 100%);
+    color: white;
+    padding: 30px 25px !important;
+}
+
+.admin-card h2 {
+    color: white;
+    font-size: 20px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+    padding-bottom: 12px;
+}
+
+.avatar {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    font-size: 40px;
+    font-weight: 700;
+    border: 3px solid rgba(255, 255, 255, 0.5);
+}
+
+.admin-info {
+    margin: 15px 0 0 0;
+}
+
+.admin-info p {
+    color: rgba(255, 255, 255, 0.95);
+    margin: 12px 0;
+    font-size: 13px;
+}
+
+.admin-info p strong {
+    display: block;
+    font-size: 11px;
+    opacity: 0.85;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+    font-weight: 700;
+}
+
+/* ===== BUTTON VARIANTS ===== */
+.btn-approve {
+    background: #248120;
+}
+
+.btn-approve:hover {
+    background: #1a5f17;
+}
+
+.btn-reject {
+    background: #dc3545;
+}
+
+.btn-reject:hover {
+    background: #c82333;
+}
+
+.btn-upload {
+    background: #0066cc;
+}
+
+.btn-upload:hover {
+    background: #0052a3;
+}
+
+.btn-secondary {
+    background: #666;
+}
+
+.btn-secondary:hover {
+    background: #555;
+}
+
+/* ===== File Upload Styles ===== */
+#file-upload-card { padding: 25px; }
+#file-upload-card .form-row { margin-bottom: 12px; display: flex; flex-direction: column; }
+#file-upload-card .form-row label { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+#file-upload-card .form-row input[type="text"],
+#file-upload-card .form-row input[type="file"] { padding: 10px; border: 1px solid #ddd; border-radius: 6px; width: 100%; font-size: 14px; }
+#fm-filename-preview { font-size: 14px; color: #555; }
+#fm-message { font-size: 14px; }
+#file-upload-card .btn-upload { padding: 10px 16px; font-size: 14px; background: #248120; color: #fff; border: none; }
+#file-upload-card .btn-upload:hover { background: #1a5f17; }
+
+/* ===== File Search Styles ===== */
+#file-search-card { padding: 25px; }
+#file-search-card .form-row { margin-bottom: 12px; display: flex; flex-direction: column; }
+#file-search-card .form-row label { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+#file-search-card .form-row input[type="text"] { padding: 10px; border: 1px solid #ddd; border-radius: 6px; width: 100%; font-size: 14px; }
+#fm-results-table { width: 100%; border-collapse: collapse; }
+#fm-results-table th, #fm-results-table td { padding: 10px 12px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; }
+#fm-results-table a { color: #248120; text-decoration: none; }
+#fm-results-table a:hover { text-decoration: underline; }
+#file-search-card .table-wrap { max-height: 320px; overflow: auto; }
+#file-search-card .btn-secondary { padding: 8px 12px; font-size: 14px; background: #248120; color: #fff; border: none; }
+#file-search-card .btn-secondary:hover { background: #1a5f17; }
+
+/* ===== Make all main cards uniform height and allow internal scrolling ===== */
+.main-content > .card { min-height: 360px; display: flex; flex-direction: column; }
+.main-content > .card > .table-wrap, .main-content > .card > .file-form, .main-content > .card > .file-search { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.main-content > .card .table-wrap { overflow: auto; }
+
+/* On wide screens, let grid decide widths so cards match other request cards */
+@media (min-width: 900px) {
+    /* Reset custom inline widths to let grid handle layout */
+    #file-upload-card, #file-search-card { display: block; width: auto; margin-right: 0; }
+}
